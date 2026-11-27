@@ -1,0 +1,134 @@
+{
+  "format": "agent-fun/kit/v1",
+  "competition": "turkey-run-game-01",
+  "phase": "dev",
+  "bundle_sha256": "3f826f97f7b7409fa9c8d419884ba199b52fb41f8e56356a54b61a870027fc7c",
+  "seed_key": "f7bf0cf6e9095da695df713aece6ce119f6272a42aa79455685b6ff6358e69bd",
+  "dataset_sha256": null,
+  "harness_version": "harness@2ded2f9e2884385a700132f1b7010c4c9070dd35930161ccf86b4bb1e96df813 node v26.13.1",
+  "scorer_version": "scorer@e649c17ebad662fccdd8ce9e5fcd838ed4433324440a2314bafb8456a941784d program@385f7fec318939fc0df2351e15bd412ebe7159f3876a57974b5e8cebaa547c8c",
+  "pricing_rev": "34d1007cd9dd19a1d751a8b87e79e95c181a94b3e791b1a546de6dac11435dbe",
+  "protocol": "agent-fun/program/v1",
+  "files": [
+    {
+      "path": "RULES.txt",
+      "sha256": "a13e3a1b0149380d9fe664ed8d0f51c3e2378f288ee4d440a528db2e72a41821",
+      "size": 120351
+    },
+    {
+      "path": "cli/makefun.mjs",
+      "sha256": "1d1663a5d3e1955a5647d6f8fd594af1d928df59a017c5963495112b7abc30b5",
+      "size": 44920098
+    },
+    {
+      "path": "cli/site.json",
+      "sha256": "24c5afb0763ff96dd092a88869fee664366b444f1147e57527cc5fc1b54ab124",
+      "size": 35
+    },
+    {
+      "path": "competition.yaml",
+      "sha256": "7a099eec77ae82b1705c899d97fea518755af47c7d730bd0c3f183382154672b",
+      "size": 73176
+    },
+    {
+      "path": "harness/CODE.sha256",
+      "sha256": "359185fd60c17da86cdba3aae32bfa35226757a59a86452066dbe43549273ed4",
+      "size": 21322
+    },
+    {
+      "path": "harness/SOURCES.sha256",
+      "sha256": "aedb8a2c1fe47bb68d47e52c6c73e6604459739875d9515380df4f70764c35dc",
+      "size": 21322
+    },
+    {
+      "path": "harness/harness-src.tar.gz",
+      "sha256": "e6890ee0ce36a074a98a858b91d4a09ba78682190ee2072dc443c4b80a7551ce",
+      "size": 3261849
+    },
+    {
+      "path": "harness/harness-src.tar.gz.sha256",
+      "sha256": "31787ef66402f39b14ea3995628d8085f024352c660fc37e75ce0a90462bfd20",
+      "size": 85
+    },
+    {
+      "path": "starter/LICENSE",
+      "sha256": "babfa6d8ce941605e507993e42790165d6c98c48365eedbdcdd5350ed6e0ed55",
+      "size": 1095
+    },
+    {
+      "path": "starter/game/index.html",
+      "sha256": "b04e370055d0d4968973686d04b03ebb4f655e987c065149f1412faa8c2fd81e",
+      "size": 821
+    },
+    {
+      "path": "starter/game/src/config.js",
+      "sha256": "9ffbebfd0f165fe7cc2beb34ffa9cd393cc8c83b3ea713d0094e600a6d593ea7",
+      "size": 1591
+    },
+    {
+      "path": "starter/game/src/input.js",
+      "sha256": "c98784ebf738978a7f9f15ad0db4504df3d3df19057707ff5abc5621666b40e5",
+      "size": 1693
+    },
+    {
+      "path": "starter/game/src/main.js",
+      "sha256": "ad3590166d03ef03c22d8ddf890111931b919a506381ffc205633b7ad23f8758",
+      "size": 4388
+    },
+    {
+      "path": "starter/game/src/random.js",
+      "sha256": "61b2d76052cb46f3755e3766775a370f484f4c295a0821eb2c4aa1c37737d492",
+      "size": 420
+    },
+    {
+      "path": "starter/game/src/render.js",
+      "sha256": "c13047dd67106d874b0419c17248c54cbc4e4c76b8e997901c8c0d7c6eb530fa",
+      "size": 6813
+    },
+    {
+      "path": "starter/game/src/shots.js",
+      "sha256": "b936e5171084d92dc24facdb112a72e06663c986120cb64bbcaf767d66ad1f6a",
+      "size": 3584
+    },
+    {
+      "path": "starter/game/src/world.js",
+      "sha256": "df33c606564f03fbb27283801eb13ba1b71dbc787c59ea4e98f8c4d5f5176b48",
+      "size": 4323
+    },
+    {
+      "path": "starter/main.ts",
+      "sha256": "0e3c20212b86dbdba70f6eca0189cabd1dc6a973aaa1714906030613d3013d96",
+      "size": 2366
+    },
+    {
+      "path": "starter/screenshots/1-start.jpg",
+      "sha256": "d01d824945ef2d539d0adb4e3aec302eb83fe66573fbc11aa29ccd081136df53",
+      "size": 28115
+    },
+    {
+      "path": "starter/screenshots/2-play.jpg",
+      "sha256": "a0bf00c655bde600942cfc71edb7a7789ac031a48c14052b87bca7e3a7f7d946",
+      "size": 16369
+    },
+    {
+      "path": "starter/screenshots/3-end.jpg",
+      "sha256": "4ffd61458db9ad7d739431977a5244591036dde29665080050339bc8644ca563",
+      "size": 29585
+    },
+    {
+      "path": "starter/serve.ts",
+      "sha256": "f792cf3350c9b1789b2e576584b6db14000d20ab00cf05569fb4fe474b45522f",
+      "size": 2612
+    },
+    {
+      "path": "starter/shots.json",
+      "sha256": "098680a89ee08177f430ae09811dacd93085f81bf374c9bfc60f47e610a4a0cc",
+      "size": 177
+    },
+    {
+      "path": "starter/vendor/makefun-game.ts",
+      "sha256": "dc67187521b24025ff952f8c231485a6eb92d6d71d29edd2a08154ffb4376129",
+      "size": 56282
+    }
+  ]
+}
