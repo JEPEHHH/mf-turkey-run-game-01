@@ -125,16 +125,24 @@ function prepareShot() {
     world.stage = 2;
     world.distance = 7500;
     world.items = [
-      { kind: 'oven', x: 470, y: VIEW.ground - 108, w: 66, h: 108, active: true },
-      { kind: 'knife', x: 690, y: VIEW.ground - 150, w: 20, h: 58, active: true, phase: 0 },
-      { kind: 'corn', x: 600, y: VIEW.ground - 160, w: 18, h: 22, active: true },
+      { kind: 'oven', x: 520, y: VIEW.ground - 108, w: 66, h: 108, active: true, phase: 0 },
+      { kind: 'knife', x: 742, y: VIEW.ground - 150, w: 20, h: 58, active: true, phase: 0 },
+      { kind: 'corn', x: 648, y: VIEW.ground - 152, w: 18, h: 22, active: true },
     ];
     world.turkey.corn = 7;
     world.turkey.dash = 7;
+    // Mid-dash frame: the trail, the bar flash and an obstacle both on screen.
+    world.turkey.dashLeft = 0.26;
+    world.turkey.invuln = 0;
     world.score = 2140;
     world.farmer.x = 120;
     world.farmer.mode = 'chase';
     world.banner = 0;
+    world.particles = [];
+    for (let i = 0; i < 9; i += 1) {
+      world.particles.push({ x: world.turkey.x - 8 - i * 9, y: VIEW.ground - 8 - (i % 3) * 6,
+        vx: -40, vy: -16, life: 0.42, colour: '#ded4c0', size: 4, grav: 160, shape: 'dust' });
+    }
     return;
   }
   if (shot === 'play') {
@@ -144,6 +152,10 @@ function prepareShot() {
       step(world, { jump: near && world.turkey.onGround, dash: false }, STEP);
       if (world.outcome) break;
       if (world.distance > 8050) break;
+    }
+    // Guarantee a hazard in frame so the shot always shows something to dodge.
+    if (!world.items.some((item) => item.kind !== 'corn' && item.x > 140 && item.x < 900)) {
+      world.items.push({ kind: 'fence', x: 760, y: VIEW.ground - 62, w: 22, h: 62, active: true });
     }
     return;
   }

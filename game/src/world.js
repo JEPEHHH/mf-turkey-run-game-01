@@ -110,7 +110,7 @@ function applyWorldMotion(world, dt) {
     p.x -= TURKEY.speed * dt * 0.45;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-    p.vy += 420 * dt;
+    p.vy += (p.grav ?? 420) * dt;
     p.life -= dt;
   }
   world.particles = world.particles.filter((p) => p.life > 0);
@@ -120,11 +120,17 @@ function overlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
-function burst(world, x, y, colour, count) {
+function burst(world, x, y, colour, count, opts = {}) {
+  const spread = opts.spread ?? 220;
+  const up = opts.up ?? 180;
+  const size = opts.size ?? 4;
+  const life = opts.life ?? 0.5;
+  const grav = opts.grav ?? 420;
   for (let i = 0; i < count; i += 1) {
     world.particles.push({
-      x, y, vx: (world.random() - 0.5) * 220, vy: -80 - world.random() * 180,
-      life: 0.4 + world.random() * 0.4, colour, size: 3 + world.random() * 4,
+      x, y, vx: (world.random() - 0.5) * spread, vy: -up * 0.4 - world.random() * up,
+      life: life * (0.7 + world.random() * 0.6), colour, size: size * (0.6 + world.random()),
+      grav, shape: opts.shape ?? 'dot',
     });
   }
 }
@@ -162,10 +168,13 @@ function gravityTurkey(world, dt) {
     t.vy += TURKEY.gravity * dt;
     t.y += t.vy * dt;
     if (t.y >= VIEW.ground - t.height) {
+      const fall = Math.min(1, Math.abs(t.vy) / TURKEY.jump);
       t.y = VIEW.ground - t.height;
       t.vy = 0;
       t.onGround = true;
       t.squash = 1;
+      burst(world, t.x + t.width / 2, VIEW.ground - 3, '#e6dcc6', 4 + Math.round(fall * 7),
+        { spread: 150, up: 40, size: 4, life: 0.4, grav: 240, shape: 'dust' });
     }
   }
 }
@@ -207,6 +216,8 @@ function resolveItems(world) {
       t.dash = Math.min(CORN_GOAL, t.dash + 1);
       world.score += SCORE_PER_CORN;
       burst(world, item.x, item.y, '#ffd35b', 6);
+      burst(world, item.x + 9, item.y + 11, '#fff3b8', 7,
+        { spread: 190, up: 110, size: 3, life: 0.55, grav: 12, shape: 'spark' });
       flags |= EVENT_CORN;
     } else if (item.kind === 'hay' || item.kind === 'shelf') {
       // Cover: the farmer loses the trail, but the turkey still collides.
