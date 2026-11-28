@@ -1,8 +1,8 @@
 // Canvas painter: every scene is drawn from primitives, so the game ships with
 // no images, fonts or audio files. Screenshots are renders of this very code.
 // Palette rule: the sky is the lightest band, the ground is darker than every
-// actor, and each actor carries a dark outline plus a contact shadow, so a
-// silhouette never melts into the scenery it stands on.
+// actor, and each actor carries a wide dark contour, a bright core and a warm
+// rim light, so a silhouette never melts into the scenery it stands on.
 import { VIEW, TURKEY, STAGES, CORN_GOAL } from './config.js';
 import { WON } from './world.js';
 
@@ -10,6 +10,12 @@ const TITLE = 'title';
 const PLAY = 'play';
 const PAUSED = 'paused';
 const END = 'end';
+
+// Contour and rim colours shared by both actors. The contour is nearly black
+// and always stroked *before* the fill, so half of its width survives outside
+// the shape as a distinct edge instead of being painted over.
+const INK = 'rgba(9,5,11,0.95)';
+const RIM = '#ffe3b4';
 
 // One entry per stage: three sky stops (top to horizon), hill silhouettes that
 // step darker as they come forward, a ground far darker than the turkey, and
@@ -56,6 +62,18 @@ function panel(ctx, x, y, w, h, alpha = 0.82, stroke = '#e8b96a') {
     ctx.lineWidth = 2;
     ctx.stroke();
   }
+}
+
+// Small dark plate behind a chip of HUD copy: warm copy on a dark plate keeps
+// reading even where the sky behind the panel is at its brightest.
+function chip(ctx, x, y, w, h, stroke = 'rgba(255,214,102,0.5)') {
+  ctx.fillStyle = 'rgba(9,6,12,0.9)';
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 7);
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
 }
 
 function text(ctx, value, x, y, size, colour, align = 'left', weight = '700') {
@@ -105,6 +123,50 @@ function outlined(ctx, path, fill, outline, width = 3) {
     ctx.lineWidth = width;
     ctx.stroke();
   }
+}
+
+// Wide dark contour painted under an actor. `path` is stroked at double the
+// wanted edge width and then flooded with ink, so a crisp half-width (plus a
+// little bloom) survives all the way round the silhouette.
+function contour(ctx, path, width = 8) {
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  // Blurred ink bloom first: the mid hills are busy enough that a clean edge
+  // alone still reads soft, so each actor drags a short dark halo with it.
+  ctx.fillStyle = 'rgba(10,6,12,0.55)';
+  ctx.shadowColor = 'rgba(8,4,10,0.9)';
+  ctx.shadowBlur = 16;
+  ctx.beginPath();
+  path();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = width * 2;
+  ctx.beginPath();
+  path();
+  ctx.stroke();
+  ctx.fillStyle = '#120b14';
+  ctx.beginPath();
+  path();
+  ctx.fill();
+  ctx.restore();
+}
+
+// Warm rim light: a bright arc hugging the light side of a shape, with a short
+// soft bloom so it reads as a lamp behind the actor rather than a flat border.
+function rim(ctx, path, width = 4, colour = RIM, alpha = 0.95) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = colour;
+  ctx.globalAlpha = alpha;
+  ctx.lineWidth = width;
+  ctx.shadowColor = 'rgba(255,186,112,0.85)';
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  path();
+  ctx.stroke();
+  ctx.restore();
 }
 
 // Flats suspended in the sky. They scroll slower than the ground and throw a
@@ -292,30 +354,63 @@ function drawTurkey(ctx, world) {
       ctx.fill();
     }
   }
-  // Tail fan, drawn behind so the outline stays a single readable silhouette.
-  outlined(ctx, () => {
+  // Warm backlight behind the whole bird: the hills are dark, so the glow does
+  // the separating work the ground can no longer do.
+  const glow = ctx.createRadialGradient(x + w * 0.5, y + h * 0.55, 6, x + w * 0.5, y + h * 0.55, w * 1.1);
+  glow.addColorStop(0, 'rgba(255,178,104,0.34)');
+  glow.addColorStop(0.6, 'rgba(255,150,80,0.14)');
+  glow.addColorStop(1, 'rgba(255,140,70,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.ellipse(x + w * 0.5, y + h * 0.55, w * 1.15, h * 0.95, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Shared outline path: tail fan and body traced once, contoured once.
+  const tailPath = () => {
     for (let i = 0; i < 5; i += 1) {
       ctx.moveTo(x + 2, y + h * 0.52);
       ctx.ellipse(x + 2, y + h * 0.52, 23 - i, 9, -0.5 + i * 0.22, 0, Math.PI * 2);
     }
-  }, '#8d3f26', '#26120a', 2);
-  // Body with a hard dark outline and a bright top-left rim light.
-  outlined(ctx, () => {
+  };
+  const bodyPath = () => {
     ctx.ellipse(x + w * 0.48, y + h * 0.62, w * 0.44, h * 0.4, 0, 0, Math.PI * 2);
-  }, '#d9662e', '#26120a', 3);
-  ctx.strokeStyle = 'rgba(255,196,124,0.85)';
-  ctx.lineWidth = 3;
+  };
+  // Tail fan, behind the body, contoured on its own so the quills stay apart.
+  contour(ctx, tailPath, 4);
+  ctx.fillStyle = '#b04f28';
   ctx.beginPath();
-  ctx.ellipse(x + w * 0.46, y + h * 0.55, w * 0.36, h * 0.3, 0, Math.PI * 1.08, Math.PI * 1.72);
+  tailPath();
+  ctx.fill();
+  ctx.strokeStyle = '#2b150b';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  tailPath();
   ctx.stroke();
-  ctx.fillStyle = '#f08a3d';
+  for (let i = 0; i < 5; i += 1) {
+    rim(ctx, () => {
+      ctx.ellipse(x + 2, y + h * 0.52, 23 - i, 9, -0.5 + i * 0.22, Math.PI * 0.86, Math.PI * 1.66);
+    }, 2, '#ffcf95', 0.7);
+  }
+  // Body: wide contour, bright core, thick warm rim on the light side.
+  contour(ctx, bodyPath, 6);
+  const bodyFill = ctx.createLinearGradient(x + w * 0.1, y + h * 0.2, x + w * 0.95, y + h);
+  bodyFill.addColorStop(0, '#ffa457');
+  bodyFill.addColorStop(0.55, '#f2762f');
+  bodyFill.addColorStop(1, '#c14c1c');
+  ctx.fillStyle = bodyFill;
   ctx.beginPath();
-  ctx.ellipse(x + w * 0.55, y + h * 0.72, w * 0.3, h * 0.25, 0, 0, Math.PI * 2);
+  bodyPath();
+  ctx.fill();
+  rim(ctx, () => {
+    ctx.ellipse(x + w * 0.46, y + h * 0.55, w * 0.4, h * 0.33, 0, Math.PI * 1.02, Math.PI * 1.78);
+  }, 5);
+  ctx.fillStyle = 'rgba(255,214,150,0.42)';
+  ctx.beginPath();
+  ctx.ellipse(x + w * 0.52, y + h * 0.7, w * 0.27, h * 0.22, 0, 0, Math.PI * 2);
   ctx.fill();
   // Legs: long stride and a knee kink so the run cycle reads at a glance.
   const stride = Math.sin(world.time * 18) * 9;
-  ctx.strokeStyle = '#26120a';
-  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#1a0d06';
+  ctx.lineWidth = 8;
   ctx.beginPath();
   ctx.moveTo(x + w * 0.42, y + h - 5);
   ctx.lineTo(x + w * 0.42 + stride * 0.6, VIEW.ground - 8);
@@ -324,36 +419,46 @@ function drawTurkey(ctx, world) {
   ctx.lineTo(x + w * 0.66 - stride * 0.6, VIEW.ground - 8);
   ctx.lineTo(x + w * 0.66 - stride, VIEW.ground);
   ctx.stroke();
-  ctx.strokeStyle = '#f0a63c';
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#ffc06a';
+  ctx.lineWidth = 3.5;
   ctx.stroke();
   // Neck, head, wattle, beak, eye.
-  outlined(ctx, () => {
-    ctx.arc(x + w * 0.7, y + h * 0.26, 13, 0, Math.PI * 2);
-  }, '#c9572c', '#26120a', 2.5);
+  const headPath = () => { ctx.arc(x + w * 0.7, y + h * 0.26, 13, 0, Math.PI * 2); };
+  contour(ctx, headPath, 5);
+  ctx.fillStyle = '#e8683a';
+  ctx.beginPath();
+  headPath();
+  ctx.fill();
+  rim(ctx, () => { ctx.arc(x + w * 0.7, y + h * 0.26, 13, Math.PI * 0.95, Math.PI * 1.85); }, 3.5);
   ctx.fillStyle = '#ffe8b8';
   ctx.beginPath();
   ctx.ellipse(x + w * 0.83, y + h * 0.3, 9, 6, 0.1, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#26120a';
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#1a0d06';
+  ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.fillStyle = '#e02f2a';
+  ctx.fillStyle = '#ff3a2c';
   ctx.beginPath();
   ctx.arc(x + w * 0.66, y + h * 0.13, 4.5, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = '#1a0d06';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
   // Wing beats against the stride.
-  ctx.fillStyle = '#b3461f';
+  ctx.fillStyle = '#c9552a';
+  ctx.strokeStyle = '#1a0d06';
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.ellipse(x + w * 0.4, y + h * 0.6, 15, 8, -0.4 + Math.sin(world.time * 12) * 0.2, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
   ctx.fillStyle = '#2a1409';
   ctx.beginPath();
-  ctx.arc(x + w * 0.78, y + h * 0.24, 2.8, 0, Math.PI * 2);
+  ctx.arc(x + w * 0.78, y + h * 0.24, 3, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#fff';
   ctx.beginPath();
-  ctx.arc(x + w * 0.79, y + h * 0.235, 1.1, 0, Math.PI * 2);
+  ctx.arc(x + w * 0.79, y + h * 0.235, 1.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -367,23 +472,97 @@ function drawFarmer(ctx, world) {
     ctx.fillStyle = 'rgba(255,110,70,0.20)';
     ctx.beginPath(); ctx.arc(x + 22, y + 24, 54 + Math.sin(world.time * 9) * 5, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.fillStyle = '#1d120b';
-  ctx.fillRect(x + 4, y + 52, 15, 8); ctx.fillRect(x + 26, y + 52, 15, 8);
-  outlined(ctx, () => { ctx.roundRect(x + 2, y + 12, 42, 42, 9); }, '#3c82ad', '#12212c', 3);
-  ctx.fillStyle = '#c8a05c'; ctx.fillRect(x + 10, y + 30, 26, 24);
-  ctx.strokeStyle = '#2a78a6'; ctx.lineWidth = 8;
+  // Warm backlight so the blue overalls never sink into a dark hill.
+  const glow = ctx.createRadialGradient(x + 22, y + 24, 4, x + 22, y + 24, 62);
+  glow.addColorStop(0, 'rgba(255,186,120,0.32)');
+  glow.addColorStop(0.65, 'rgba(255,150,90,0.12)');
+  glow.addColorStop(1, 'rgba(255,140,80,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(x + 22, y + 24, 62, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Boots, contoured so the stance is solid against the ground.
+  const bootPath = () => {
+    ctx.moveTo(x + 2, y + 52); ctx.rect(x + 4, y + 52, 15, 8);
+    ctx.moveTo(x + 24, y + 52); ctx.rect(x + 26, y + 52, 15, 8);
+  };
+  contour(ctx, bootPath, 3);
+  ctx.fillStyle = '#241608';
+  ctx.beginPath();
+  bootPath();
+  ctx.fill();
+
+  // Torso: wide contour, bright overalls, rim on the lit shoulder.
+  const torsoPath = () => { ctx.roundRect(x + 2, y + 12, 42, 42, 9); };
+  contour(ctx, torsoPath, 5);
+  const torsoFill = ctx.createLinearGradient(x, y, x + 46, y + 54);
+  torsoFill.addColorStop(0, '#67b6e2');
+  torsoFill.addColorStop(1, '#2f6c95');
+  ctx.fillStyle = torsoFill;
+  ctx.beginPath();
+  torsoPath();
+  ctx.fill();
+  ctx.fillStyle = '#d4ab63';
+  ctx.fillRect(x + 10, y + 30, 26, 24);
+  ctx.fillStyle = 'rgba(255,238,200,0.28)';
+  ctx.fillRect(x + 12, y + 32, 22, 6);
+  rim(ctx, () => { ctx.roundRect(x + 3, y + 13, 41, 41, 9); }, 3.5, RIM, 0.8);
+
+  // Raised net arm and hoop.
+  ctx.strokeStyle = '#0f1c26';
+  ctx.lineWidth = 10;
   ctx.beginPath(); ctx.moveTo(x + 38, y + 20); ctx.lineTo(x + 54, y + 34 + f.net * 0.2); ctx.stroke();
-  ctx.strokeStyle = '#f2e6cd'; ctx.lineWidth = 2;
+  ctx.strokeStyle = '#3d93c4';
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.strokeStyle = '#fff3d8';
+  ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.ellipse(x + 62, y + 40 + f.net * 0.2, 16, 20, 0.4, 0, Math.PI * 2); ctx.stroke();
-  outlined(ctx, () => { ctx.arc(x + 23, y - 2, 13, 0, Math.PI * 2); }, '#efbd92', '#12212c', 2.5);
+  ctx.strokeStyle = 'rgba(20,32,42,0.55)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 4; i += 1) {
+    ctx.beginPath();
+    ctx.ellipse(x + 62, y + 40 + f.net * 0.2, 16 - i * 3, 20 - i * 3, 0.4, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Head with its own contour and rim light along the hat side.
+  const headPath = () => { ctx.arc(x + 23, y - 2, 13, 0, Math.PI * 2); };
+  contour(ctx, headPath, 5);
+  ctx.fillStyle = '#ffcfa4';
+  ctx.beginPath();
+  headPath();
+  ctx.fill();
+  rim(ctx, () => { ctx.arc(x + 23, y - 2, 13, Math.PI * 1.0, Math.PI * 1.9); }, 3.5);
   ctx.fillStyle = '#2a1409';
-  ctx.beginPath(); ctx.arc(x + 18, y - 4, 1.8, 0, Math.PI * 2); ctx.arc(x + 28, y - 4, 1.8, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#c99a4a';
-  ctx.beginPath(); ctx.ellipse(x + 23, y - 13, 24, 6, 0, 0, Math.PI * 2); ctx.fill();
-  rounded(ctx, x + 12, y - 27, 22, 15, 5, '#c99a4a');
-  ctx.strokeStyle = '#2a1409'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.roundRect(x + 12, y - 27, 22, 15, 5); ctx.stroke();
-  ctx.fillStyle = '#5a3a22'; ctx.fillRect(x + 15, y + 3, 16, 3);
+  ctx.beginPath();
+  ctx.arc(x + 18, y - 4, 2, 0, Math.PI * 2);
+  ctx.arc(x + 28, y - 4, 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hat: brim, then crown, both contoured; the brim catches the rim light.
+  const brimPath = () => { ctx.ellipse(x + 23, y - 13, 24, 6, 0, 0, Math.PI * 2); };
+  contour(ctx, brimPath, 4);
+  ctx.fillStyle = '#e0af55';
+  ctx.beginPath();
+  brimPath();
+  ctx.fill();
+  rim(ctx, () => { ctx.ellipse(x + 23, y - 13, 23, 5.5, 0, Math.PI * 1.05, Math.PI * 1.95); }, 3, RIM, 0.85);
+  const crownPath = () => { ctx.roundRect(x + 12, y - 27, 22, 15, 5); };
+  contour(ctx, crownPath, 4);
+  ctx.fillStyle = '#d6a44b';
+  ctx.beginPath();
+  crownPath();
+  ctx.fill();
+  ctx.fillStyle = '#4d3119';
+  ctx.fillRect(x + 15, y + 3, 16, 3);
+  ctx.fillStyle = '#2a1409';
+  for (let i = 0; i < 3; i += 1) {
+    ctx.beginPath();
+    ctx.arc(x + 18 + i * 6, y + 30, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -507,10 +686,10 @@ function drawItems(ctx, world) {
 function drawHud(ctx, world) {
   const t = world.turkey;
   ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.55)';
-  ctx.shadowBlur = 8;
 
   // Score: the biggest thing on screen, top left, with its own soft plate.
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowBlur = 8;
   panel(ctx, 20, 18, 250, 96, 0.5, null);
   label(ctx, 'SCORE', 36, 44, 12, '#ffd08a');
   text(ctx, String(world.score).padStart(5, '0'), 34, 88, 44, '#fff6dc', 'left', '800');
@@ -534,29 +713,43 @@ function drawHud(ctx, world) {
   ctx.strokeStyle = '#4a2a08'; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = '#7cba4a';
   ctx.beginPath(); ctx.ellipse(726, 65, 6, 3, 0, 0, Math.PI * 2); ctx.fill();
-  text(ctx, `${t.corn}/${CORN_GOAL}`, 922, 92, 34, '#ffe27a', 'right', '800');
-  text(ctx, `DIST ${Math.floor(world.distance / 10)} m`, 922, 108, 15, '#e9d8c0', 'right', '700');
+  text(ctx, `${t.corn}/${CORN_GOAL}`, 922, 92, 36, '#ffe57a', 'right', '800');
+  text(ctx, `DIST ${Math.floor(world.distance / 10)} m`, 922, 108, 15, '#f4e4cc', 'right', '700');
 
-  // Dash: one wide bar at the bottom left with its label above it.
-  panel(ctx, 20, 500, 320, 74, 0.62, '#b9d98a');
-  label(ctx, 'DASH', 38, 524, 14, '#c9ec9c');
-  const cobs = Math.min(CORN_GOAL, t.dash);
+  // Dash: a tall plate at the bottom left. Both chips sit on their own dark
+  // badges so the copy holds up against the bright lower sky.
+  const plateX = 20, plateW = 344, plateY = 480, plateH = 96;
+  panel(ctx, plateX, plateY, plateW, plateH, 0.8, '#ffd665');
+  ctx.shadowBlur = 0;
+  const dashLabel = 'DASH';
+  ctx.font = '800 21px system-ui, sans-serif';
+  const dashW = ctx.measureText(dashLabel.split('').join('\u2009')).width;
+  chip(ctx, plateX + 16, plateY + 10, dashW + 18, 32);
   const ready = t.dash >= TURKEY.dashCost;
-  text(ctx, ready ? 'READY' : `${TURKEY.dashCost - t.dash} CORN NEEDED`, 322, 524, 13, ready ? '#c9ec9c' : '#c8b39a', 'right', '700');
-  const barX = 38, barY = 538, barW = 284, barH = 18;
-  ctx.fillStyle = 'rgba(6,6,10,0.75)';
-  ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, 9); ctx.fill();
+  const note = ready ? 'READY' : `${TURKEY.dashCost - t.dash} CORN NEEDED`;
+  ctx.font = '800 17px system-ui, sans-serif';
+  const noteW = ctx.measureText(note).width;
+  chip(ctx, plateX + plateW - noteW - 34, plateY + 12, noteW + 18, 28,
+    ready ? 'rgba(140,220,110,0.75)' : 'rgba(255,214,102,0.6)');
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowBlur = 6;
+  label(ctx, dashLabel, plateX + 25, plateY + 34, 21, '#ffe066');
+  text(ctx, note, plateX + plateW - 25, plateY + 33, 17, ready ? '#b6f08a' : '#ffd75e', 'right', '800');
+  const cobs = Math.min(CORN_GOAL, t.dash);
+  const barX = plateX + 18, barY = plateY + 54, barW = plateW - 36, barH = 24;
+  ctx.fillStyle = 'rgba(4,4,8,0.85)';
+  ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, 10); ctx.fill();
   for (let i = 0; i < CORN_GOAL; i += 1) {
     const cellW = barW / CORN_GOAL - 4;
     const cx = barX + 3 + i * (barW / CORN_GOAL);
-    ctx.fillStyle = i < cobs ? (i < TURKEY.dashCost ? '#f0a63c' : '#8fd16a') : 'rgba(255,255,255,0.10)';
-    ctx.beginPath(); ctx.roundRect(cx, barY + 3, cellW, barH - 6, 4); ctx.fill();
+    ctx.fillStyle = i < cobs ? (i < TURKEY.dashCost ? '#f0a63c' : '#8fd16a') : 'rgba(255,255,255,0.12)';
+    ctx.beginPath(); ctx.roundRect(cx, barY + 3, cellW, barH - 6, 5); ctx.fill();
   }
-  ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, 9); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,224,150,0.45)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, 10); ctx.stroke();
   if (t.dashLeft > 0) {
-    ctx.fillStyle = 'rgba(255,244,200,0.85)';
-    ctx.fillRect(barX, barY - 4, barW * (t.dashLeft / TURKEY.dashTime), 3);
+    ctx.fillStyle = 'rgba(255,244,200,0.9)';
+    ctx.fillRect(barX, barY - 6, barW * (t.dashLeft / TURKEY.dashTime), 4);
   }
   ctx.restore();
 
